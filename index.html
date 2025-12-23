@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartographie des Orientations Post-IME - Loire-Atlantique</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 0;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            padding: 25px;
+            border-right: 2px solid #e0e0e0;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            margin-top: 10px;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            margin-top: 10px;
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+        }
+
+        .structures-list {
+            margin-top: 25px;
+        }
+
+        .structures-list h3 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .structure-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .structure-item h4 {
+            color: #667eea;
+            margin-bottom: 5px;
+            font-size: 1em;
+        }
+
+        .structure-item p {
+            color: #666;
+            font-size: 0.9em;
+            margin: 3px 0;
+        }
+
+        .structure-item .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f5576c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+
+        .structure-item .delete-btn:hover {
+            background: #d63447;
+            transform: scale(1.1);
+        }
+
+        .stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .stats h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stats p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                max-height: none;
+            }
+
+            #map {
+                height: 500px;
+            }
+        }
+
+        .leaflet-popup-content {
+            margin: 10px;
+        }
+
+        .leaflet-popup-content h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .leaflet-popup-content p {
+            margin: 5px 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗺️ Cartographie des Orientations Post-IME</h1>
+            <p>Loire-Atlantique - Travail collaboratif</p>
+        </div>
+
+        <div class="content">
+            <div class="sidebar">
+                <div class="stats">
+                    <h3 id="structureCount">0</h3>
+                    <p>structures cartographiées</p>
+                </div>
+
+                <form id="structureForm">
+                    <div class="form-group">
+                        <label for="nomStructure">Nom de la structure *</label>
+                        <input type="text" id="nomStructure" required placeholder="Ex: ESAT Les Ateliers">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="typeStructure">Type de structure *</label>
+                        <select id="typeStructure" required>
+                            <option value="">-- Choisir --</option>
+                            <option value="ESAT">ESAT (Établissement et Service d'Aide par le Travail)</option>
+                            <option value="Foyer">Foyer de vie / Foyer d'hébergement</option>
+                            <option value="MAS">MAS (Maison d'Accueil Spécialisée)</option>
+                            <option value="FAM">FAM (Foyer d'Accueil Médicalisé)</option>
+                            <option value="SAVS">SAVS (Service d'Accompagnement à la Vie Sociale)</option>
+                            <option value="SAMSAH">SAMSAH (Service d'Accompagnement Médico-Social)</option>
+                            <option value="Entreprise">Entreprise adaptée</option>
+                            <option value="Formation">Centre de formation</option>
+                            <option value="Cap-Emploi">Cap Emploi</option>
+                            <option value="Mission-Locale">Mission Locale</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ville">Ville *</label>
+                        <input type="text" id="ville" required placeholder="Ex: Nantes">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adresse">Adresse complète</label>
+                        <input type="text" id="adresse" placeholder="Ex: 10 rue de la République, 44000 Nantes">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact">Contact (tél/email)</label>
+                        <input type="text" id="contact" placeholder="Ex: 02 40 00 00 00">
+                    </div>
+
+                    <button type="submit" class="btn">➕ Ajouter à la carte</button>
+                </form>
+
+                <button onclick="resetAll()" class="btn btn-secondary">🗑️ Tout effacer</button>
+                <button onclick="exportData()" class="btn btn-export">📥 Exporter les données</button>
+                <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="importCSV(event)">
+                <button onclick="document.getElementById('csvFileInput').click()" class="btn btn-export">📤 Importer un CSV</button>
+
+                <div class="structures-list">
+                    <h3>📋 Structures ajoutées</h3>
+                    <div id="structuresList"></div>
+                </div>
+            </div>
+
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Initialisation de la carte centrée sur la Loire-Atlantique
+        const map = L.map('map').setView([47.2184, -1.5536], 10);
+
+        // Fond de carte
+        L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '© OpenStreetMap France | © OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Couleurs pour les différents types de structures
+        const structureColors = {
+            'ESAT': '#667eea',
+            'Foyer': '#f093fb',
+            'MAS': '#4facfe',
+            'FAM': '#43e97b',
+            'SAVS': '#fa709a',
+            'SAMSAH': '#fee140',
+            'Entreprise': '#30cfd0',
+            'Formation': '#a8edea',
+            'Cap-Emploi': '#ffa500',
+            'Mission-Locale': '#ff6b6b',
+            'Autre': '#95a5a6'
+        };
+
+        // Stockage des structures
+        let structures = JSON.parse(localStorage.getItem('structures_ime')) || [];
+
+        // Fonction de géocodage (conversion ville -> coordonnées)
+        async function geocodeAddress(address) {
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&countrycodes=fr&limit=1`);
+                const data = await response.json();
+                if (data.length > 0) {
+                    return {
+                        lat: parseFloat(data[0].lat),
+                        lon: parseFloat(data[0].lon)
+                    };
+                }
+            } catch (error) {
+                console.error('Erreur de géocodage:', error);
+            }
+            return null;
+        }
+
+        // Ajout d'une structure
+        document.getElementById('structureForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const nom = document.getElementById('nomStructure').value;
+            const type = document.getElementById('typeStructure').value;
+            const ville = document.getElementById('ville').value;
+            const adresse = document.getElementById('adresse').value;
+            const contact = document.getElementById('contact').value;
+
+            // Géocodage
+            const searchAddress = adresse || ville + ', Loire-Atlantique, France';
+            const coords = await geocodeAddress(searchAddress);
+
+            if (!coords) {
+                alert('Impossible de localiser cette adresse. Vérifiez la ville ou l\'adresse.');
+                return;
+            }
+
+            const structure = {
+                id: Date.now(),
+                nom,
+                type,
+                ville,
+                adresse,
+                contact,
+                lat: coords.lat,
+                lon: coords.lon
+            };
+
+            structures.push(structure);
+            localStorage.setItem('structures_ime', JSON.stringify(structures));
+
+            // Réinitialiser le formulaire
+            this.reset();
+
+            // Rafraîchir l'affichage
+            displayStructures();
+            updateStats();
+        });
+
+        // Affichage des structures sur la carte et dans la liste
+        function displayStructures() {
+            // Effacer les marqueurs existants
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Liste des structures
+            const listContainer = document.getElementById('structuresList');
+            listContainer.innerHTML = '';
+
+            structures.forEach(structure => {
+                // Marqueur sur la carte
+                const color = structureColors[structure.type] || '#95a5a6';
+                
+                const marker = L.circleMarker([structure.lat, structure.lon], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+
+                const popupContent = `
+                    <div>
+                        <h3>${structure.nom}</h3>
+                        <p><strong>Type:</strong> ${structure.type}</p>
+                        <p><strong>Ville:</strong> ${structure.ville}</p>
+                        ${structure.adresse ? `<p><strong>Adresse:</strong> ${structure.adresse}</p>` : ''}
+                        ${structure.contact ? `<p><strong>Contact:</strong> ${structure.contact}</p>` : ''}
+                    </div>
+                `;
+                marker.bindPopup(popupContent);
+
+                // Élément dans la liste
+                const item = document.createElement('div');
+                item.className = 'structure-item';
+                item.style.borderLeftColor = color;
+                item.innerHTML = `
+                    <h4>${structure.nom}</h4>
+                    <p><strong>${structure.type}</strong></p>
+                    <p>📍 ${structure.ville}</p>
+                    ${structure.contact ? `<p>📞 ${structure.contact}</p>` : ''}
+                    <button class="delete-btn" onclick="deleteStructure(${structure.id})">✕</button>
+                `;
+                
+                // Clic sur l'élément de liste = zoom sur la carte
+                item.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('delete-btn')) {
+                        map.setView([structure.lat, structure.lon], 14);
+                        marker.openPopup();
+                    }
+                });
+
+                listContainer.appendChild(item);
+            });
+        }
+
+        // Supprimer une structure
+        function deleteStructure(id) {
+            if (confirm('Supprimer cette structure ?')) {
+                structures = structures.filter(s => s.id !== id);
+                localStorage.setItem('structures_ime', JSON.stringify(structures));
+                displayStructures();
+                updateStats();
+            }
+        }
+
+        // Tout effacer
+        function resetAll() {
+            if (confirm('Êtes-vous sûr de vouloir effacer toutes les structures ?')) {
+                structures = [];
+                localStorage.removeItem('structures_ime');
+                displayStructures();
+                updateStats();
+            }
+        }
+
+        // Mise à jour des statistiques
+        function updateStats() {
+            document.getElementById('structureCount').textContent = structures.length;
+        }
+
+        // Import des données depuis un CSV
+        async function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                
+                // Ignorer la première ligne (en-têtes)
+                const dataLines = lines.slice(1).filter(line => line.trim());
+                
+                let importedCount = 0;
+                let errorCount = 0;
+
+                // Message de progression
+                const originalText = document.getElementById('structureCount').parentElement.querySelector('p').textContent;
+                document.getElementById('structureCount').parentElement.querySelector('p').textContent = 'Import en cours...';
+
+                for (const line of dataLines) {
+                    // Parser CSV simple et robuste
+                    const parseCSVLine = (line) => {
+                        const result = [];
+                        let current = '';
+                        let inQuotes = false;
+                        
+                        for (let i = 0; i < line.length; i++) {
+                            const char = line[i];
+                            
+                            if (char === '"') {
+                                inQuotes = !inQuotes;
+                            } else if (char === ',' && !inQuotes) {
+                                result.push(current.trim());
+                                current = '';
+                            } else {
+                                current += char;
+                            }
+                        }
+                        result.push(current.trim());
+                        return result;
+                    };
+
+                    const values = parseCSVLine(line);
+
+                    if (values.length >= 3 && values[0]) {
+                        const nom = values[0] || '';
+                        const type = values[1] || 'Autre';
+                        const ville = values[2] || '';
+                        const adresse = values[3] || '';
+                        const contact = values[4] || '';
+                        
+                        console.log(`Tentative d'import: ${nom} à ${ville}`);
+                        
+                        // Géocodage
+                        const searchAddress = adresse || ville + ', Loire-Atlantique, France';
+                        const coords = await geocodeAddress(searchAddress);
+
+                        if (coords) {
+                            const structure = {
+                                id: Date.now() + importedCount,
+                                nom: nom,
+                                type: type,
+                                ville: ville,
+                                adresse: adresse,
+                                contact: contact,
+                                lat: coords.lat,
+                                lon: coords.lon
+                            };
+
+                            structures.push(structure);
+                            importedCount++;
+                            
+                            // Petite pause pour ne pas surcharger l'API de géocodage
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        } else {
+                            errorCount++;
+                            console.log(`❌ Impossible de géocoder: ${nom} à ${ville}`);
+                        }
+                    }
+                }
+
+                // Sauvegarder et rafraîchir
+                localStorage.setItem('structures_ime', JSON.stringify(structures));
+                displayStructures();
+                updateStats();
+
+                // Message de fin
+                document.getElementById('structureCount').parentElement.querySelector('p').textContent = originalText;
+                
+                if (importedCount > 0) {
+                    alert(`✅ Import réussi !\n${importedCount} structure(s) ajoutée(s)${errorCount > 0 ? `\n⚠️ ${errorCount} structure(s) non géocodée(s)` : ''}`);
+                } else {
+                    alert('❌ Aucune structure n\'a pu être importée. Vérifiez le format du fichier CSV.\nRegardez la console (F12) pour plus de détails.');
+                }
+
+                // Réinitialiser l'input file
+                event.target.value = '';
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Export des données
+        function exportData() {
+            if (structures.length === 0) {
+                alert('Aucune structure à exporter !');
+                return;
+            }
+
+            let csv = 'Nom,Type,Ville,Adresse,Contact\n';
+            structures.forEach(s => {
+                csv += `"${s.nom}","${s.type}","${s.ville}","${s.adresse || ''}","${s.contact || ''}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `cartographie_ime_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+
+        // Chargement initial
+        displayStructures();
+        updateStats();
+    </script>
+</body>
+</html>
